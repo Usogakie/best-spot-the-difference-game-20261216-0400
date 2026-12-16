@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Captain Wren's Tidepool Observatory — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: #14213d;
+    background-image: radial-gradient(1100px 500px at 50% -120px, #2b4a7a 0%, #14213d 62%);
+    color: #f4ead5; min-height: 100vh; padding: 10px 14px 14px;
+  }
+  header { max-width: 1240px; margin: 0 auto; }
+  .titlerow { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 25px; margin: 2px 0 0; letter-spacing: .3px; color: #ffd98a; }
+  .sub { font-size: 13.5px; color: #c9d6ee; font-style: italic; }
+  .hud {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; margin-top: 9px;
+  }
+  .card {
+    background: rgba(255,248,230,.08); border: 1px solid rgba(255,217,138,.35);
+    border-radius: 10px; padding: 6px 14px; min-width: 108px; text-align: center;
+  }
+  .card .lab { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1.6px; color: #a9bde0; }
+  .card .val { font-size: 21px; font-weight: bold; color: #fff6e0; line-height: 1.15; }
+  .card.big { flex: 1 1 230px; }
+  .card.big .val { color: #ffd98a; font-size: 23px; }
+  #sceneName { font-size: 17px; font-weight: bold; color: #fff6e0; }
+  #sceneNote { font-size: 12px; color: #c9d6ee; font-style: italic; }
+  button {
+    font-family: inherit; font-size: 14px; cursor: pointer; border-radius: 9px;
+    border: 1px solid rgba(255,217,138,.55); background: #274b7d; color: #fff6e0;
+    padding: 8px 14px;
+  }
+  button:hover { background: #315d99; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: #b5761f; border-color: #ffd98a; font-weight: bold; }
+  button.primary:hover { background: #cf8a2a; }
+  .btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #progressWrap { max-width: 1240px; margin: 9px auto 0; height: 10px; border-radius: 6px;
+    background: rgba(255,255,255,.12); overflow: hidden; border: 1px solid rgba(255,217,138,.3); }
+  #progressBar { height: 100%; width: 0%; background: linear-gradient(90deg, #e8a33d, #ffd98a); transition: width .35s; }
+  main { max-width: 1240px; margin: 10px auto 0; display: flex; gap: 14px; justify-content: center; }
+  figure { margin: 0; flex: 1 1 0; max-width: 606px; }
+  figcaption { text-align: center; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase;
+    color: #ffd98a; padding: 0 0 5px; }
+  canvas.panel {
+    width: 100%; height: auto; display: block; border-radius: 12px; cursor: crosshair;
+    border: 3px solid #d9b26a; box-shadow: 0 10px 30px rgba(0,0,0,.45); background: #87b5d9;
+    touch-action: manipulation;
+  }
+  #toast { max-width: 1240px; margin: 9px auto 0; text-align: center; min-height: 24px;
+    font-size: 16px; color: #ffe9b8; }
+  .scenedots { display: flex; gap: 7px; justify-content: center; margin-top: 2px; flex-wrap: wrap; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; padding: 0; font-size: 14px; position: relative; }
+  .dot.now { background: #b5761f; border-color: #fff; }
+  .dot.done { background: #2e7d4f; }
+  footer { max-width: 1240px; margin: 8px auto 0; text-align: center; font-size: 12.5px; color: #93a9cf; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(8,14,30,.72); display: none;
+    align-items: center; justify-content: center; z-index: 20; padding: 16px;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    background: #1d2f52; border: 2px solid #d9b26a; border-radius: 16px; max-width: 860px;
+    width: 100%; max-height: 92vh; overflow: auto; padding: 20px 26px; box-shadow: 0 24px 60px rgba(0,0,0,.6);
+  }
+  .sheet h2 { margin: 0 0 6px; color: #ffd98a; font-size: 26px; }
+  .sheet p { color: #dbe6f7; line-height: 1.45; }
+  .mapgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin: 14px 0; }
+  .mapcard { background: rgba(255,248,230,.07); border: 1px solid rgba(255,217,138,.35);
+    border-radius: 12px; padding: 12px 14px; text-align: left; width: 100%; }
+  .mapcard b { color: #ffd98a; font-size: 16px; }
+  .mapcard span { display: block; color: #c9d6ee; font-size: 13px; margin-top: 3px; line-height: 1.4; }
+  .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 9px; margin: 14px 0; }
+  .feat { border: 1px solid rgba(255,217,138,.3); border-radius: 10px; padding: 9px 12px;
+    background: rgba(255,248,230,.05); color: #8fa5c9; font-size: 13.5px; }
+  .feat.on { color: #fff3d6; background: rgba(232,163,61,.18); border-color: #ffd98a; }
+  .feat b { display: block; font-size: 15px; }
+  .bigscore { font-size: 34px; color: #ffd98a; font-weight: bold; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 760px) {
+    main { flex-direction: column; align-items: center; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="titlerow">
+    <h1>Captain Wren's Tidepool Observatory</h1>
+    <span class="sub">6 harbour scenes · 48 differences · 18 hint lanterns · 12 feats — spot what changed before the ferry sails</span>
+  </div>
+  <div class="hud">
+    <div class="card">
+      <div class="lab">Scene</div>
+      <div id="sceneName">1 · Lighthouse Steps</div>
+      <div id="sceneNote"></div>
+    </div>
+    <div class="card big">
+      <div class="lab">Differences</div>
+      <div class="val" id="counter">0 of 8 found · 8 remain</div>
+    </div>
+    <div class="card"><div class="lab">Score</div><div class="val" id="score">0</div></div>
+    <div class="card"><div class="lab" id="timerLab">Time left</div><div class="val" id="timer">4:00</div></div>
+    <div class="card"><div class="lab">Hint lanterns</div><div class="val" id="hints">🏮 3</div></div>
+    <div class="btns">
+      <button id="hintBtn" class="primary" type="button">🏮 Hint (H)</button>
+      <button id="mapBtn" type="button">🗺 Harbour map</button>
+      <button id="featsBtn" type="button">★ Feats</button>
+      <button id="modeBtn" type="button">Mode: Timed</button>
+      <button id="muteBtn" type="button">🔊 Sound</button>
+    </div>
+  </div>
+  <div id="progressWrap"><div id="progressBar"></div></div>
+</header>
+
+<main>
+  <figure>
+    <figcaption>🌅 At first light — original</figcaption>
+    <canvas class="panel" id="panelA" width="560" height="420" aria-label="Original harbour scene. Click a difference."></canvas>
+  </figure>
+  <figure>
+    <figcaption>⛵ Minutes later — what changed?</figcaption>
+    <canvas class="panel" id="panelB" width="560" height="420" aria-label="Changed harbour scene. Click a difference."></canvas>
+  </figure>
+</main>
+
+<div id="toast" aria-live="polite"></div>
+<nav class="scenedots" id="dots" aria-label="Choose a scene"></nav>
+<footer>
+  Click a changed spot in either picture · +100 per find · −15 for a wrong click · keys: H hint, N next scene, 1–6 jump to a scene ·
+  Wren the lighthouse keeper and Biscuit the cat are counting on your eyes.
+</footer>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div class="overlay" id="mapOverlay" role="dialog" aria-label="Harbour map">
+  <div class="sheet">
+    <h2>🗺 Wren's dawn patrol</h2>
+    <p>Six stops around the harbour before the ferry sails. Each scene hides <b>8 differences</b> —
+       things that vanished, changed colour, shifted, or appeared. Finish all six to open the observatory.</p>
+    <div class="mapgrid" id="mapGrid"></div>
+    <button type="button" data-close>Back to the pictures</button>
+  </div>
+</div>
+
+<div class="overlay" id="featsOverlay" role="dialog" aria-label="Feats">
+  <div class="sheet">
+    <h2>★ Harbour feats</h2>
+    <p id="featsSummary"></p>
+    <div class="feats" id="featsGrid"></div>
+    <button type="button" data-close>Back to the pictures</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" role="dialog" aria-label="Scene complete">
+  <div class="sheet" id="endSheet"></div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
